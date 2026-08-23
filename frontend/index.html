@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lost &amp; Found Matcher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:#2f3e46;
+    --board-dark:#243139;
+    --card:#faf6ec;
+    --card-edge:#e8dfc9;
+    --ink:#20272b;
+    --ink-soft:#5b6b70;
+    --lost:#c65d2e;
+    --found:#2f7a5f;
+    --pin:#c1440e;
+    --strong:#2f7a5f;
+    --moderate:#b98a1e;
+    --weak:#8a5a2b;
+    --unlikely:#8a3a3a;
+    --focus:#f2b134;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255,255,255,0.03), transparent 40%),
+      var(--board);
+    background-image:
+      linear-gradient(var(--board-dark) 1px, transparent 1px),
+      linear-gradient(90deg, var(--board-dark) 1px, transparent 1px);
+    background-size: 100% 100%, 28px 28px, 28px 28px;
+    background-color: var(--board);
+    font-family:'Inter',sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 20px 80px;}
+  header{color:#f4ede0;margin-bottom:28px;}
+  header h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:2.1rem;
+    margin:0 0 4px;
+    letter-spacing:-0.01em;
+  }
+  header h1 span{color:var(--focus);}
+  header p{margin:0;color:#c7d2d6;font-size:0.98rem;}
+
+  nav{display:flex;gap:8px;margin:26px 0 22px;flex-wrap:wrap;}
+  nav button{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.82rem;
+    letter-spacing:0.03em;
+    text-transform:uppercase;
+    background:transparent;
+    color:#e7e0cf;
+    border:1px solid rgba(231,224,207,0.35);
+    border-radius:3px;
+    padding:9px 16px;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  nav button:hover{border-color:#e7e0cf;}
+  nav button.active{background:#e7e0cf;color:var(--board-dark);border-color:#e7e0cf;font-weight:600;}
+  nav button:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+
+  section{display:none;}
+  section.active{display:block;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--card-edge);
+    border-radius:2px;
+    box-shadow:0 10px 24px rgba(0,0,0,0.28), 0 1px 0 rgba(255,255,255,0.4) inset;
+    padding:22px 24px;
+    position:relative;
+  }
+  .card::before{
+    content:"";
+    position:absolute;top:-7px;left:50%;transform:translateX(-50%);
+    width:14px;height:14px;border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #ff8a5c, var(--pin));
+    box-shadow:0 3px 4px rgba(0,0,0,0.4);
+  }
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+  @media(max-width:780px){.grid-2{grid-template-columns:1fr;}}
+
+  .tag{
+    display:inline-block;font-family:'IBM Plex Mono',monospace;
+    font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em;
+    padding:3px 9px;border-radius:2px;font-weight:600;
+  }
+  .tag.lost{background:rgba(198,93,46,0.14);color:var(--lost);}
+  .tag.found{background:rgba(47,122,95,0.14);color:var(--found);}
+
+  label{display:block;font-size:0.82rem;font-weight:600;margin:14px 0 5px;color:var(--ink-soft);}
+  label:first-of-type{margin-top:4px;}
+  input[type=text], input[type=date], textarea{
+    width:100%;padding:10px 11px;border:1px solid var(--card-edge);border-radius:3px;
+    font-family:'Inter',sans-serif;font-size:0.94rem;background:#fff;color:var(--ink);
+  }
+  textarea{min-height:84px;resize:vertical;}
+  input:focus, textarea:focus{outline:2px solid var(--focus);outline-offset:1px;border-color:transparent;}
+
+  .btn{
+    margin-top:18px;font-family:'Space Grotesk',sans-serif;font-weight:700;
+    border:none;border-radius:3px;padding:11px 20px;cursor:pointer;font-size:0.94rem;
+    transition:transform .1s ease;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn.lost-btn{background:var(--lost);color:#fff;}
+  .btn.found-btn{background:var(--found);color:#fff;}
+  .btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+
+  .error-box{background:#fbe3d9;color:#7a2d0d;border:1px solid #e8a988;border-radius:3px;padding:9px 12px;font-size:0.85rem;margin-top:12px;}
+  .success-box{background:#e1f0e8;color:#1d5c44;border:1px solid #9fcbb2;border-radius:3px;padding:9px 12px;font-size:0.85rem;margin-top:12px;}
+
+  .report-list{display:grid;gap:14px;margin-top:18px;}
+  .report-card{
+    background:var(--card);border:1px solid var(--card-edge);border-radius:2px;
+    padding:16px 18px;box-shadow:0 4px 10px rgba(0,0,0,0.18);
+  }
+  .report-card .meta{font-family:'IBM Plex Mono',monospace;font-size:0.74rem;color:var(--ink-soft);margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;}
+  .report-card p.desc{margin:10px 0 0;font-size:0.94rem;line-height:1.42;}
+  .report-card .row-top{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .find-btn{
+    font-family:'IBM Plex Mono',monospace;font-size:0.72rem;text-transform:uppercase;
+    background:none;border:1px solid var(--ink-soft);color:var(--ink-soft);border-radius:3px;
+    padding:6px 10px;cursor:pointer;
+  }
+  .find-btn:hover{border-color:var(--ink);color:var(--ink);}
+
+  .section-title{color:#f4ede0;font-family:'Space Grotesk',sans-serif;font-size:1.15rem;margin:30px 0 4px;}
+  .section-sub{color:#c7d2d6;font-size:0.86rem;margin:0 0 14px;}
+
+  .empty{
+    color:#c7d2d6;font-family:'IBM Plex Mono',monospace;font-size:0.85rem;
+    border:1px dashed rgba(231,224,207,0.4);border-radius:4px;padding:22px;text-align:center;margin-top:14px;
+  }
+
+  .filter-bar{display:flex;align-items:center;gap:10px;margin:6px 0 4px;flex-wrap:wrap;}
+  .filter-bar select{
+    font-family:'IBM Plex Mono',monospace;font-size:0.82rem;padding:8px 10px;border-radius:3px;
+    border:1px solid var(--card-edge);background:#fff;
+  }
+  .clear-filter{
+    background:none;border:none;color:var(--focus);font-family:'IBM Plex Mono',monospace;
+    font-size:0.78rem;cursor:pointer;text-decoration:underline;
+  }
+
+  .ticket{
+    display:grid;grid-template-columns:1fr 1fr auto;gap:0;
+    background:var(--card);border-radius:3px;margin-top:16px;overflow:hidden;
+    box-shadow:0 10px 22px rgba(0,0,0,0.25);
+  }
+  @media(max-width:780px){.ticket{grid-template-columns:1fr;}}
+  .ticket .half{padding:16px 18px;}
+  .ticket .half.lost-half{border-right:1px dashed var(--card-edge);}
+  .ticket .half h4{margin:0 0 6px;font-family:'IBM Plex Mono',monospace;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.05em;}
+  .ticket .half.lost-half h4{color:var(--lost);}
+  .ticket .half.found-half h4{color:var(--found);}
+  .ticket .half p{margin:0;font-size:0.9rem;line-height:1.4;}
+  .ticket .half .meta{font-family:'IBM Plex Mono',monospace;font-size:0.72rem;color:var(--ink-soft);margin-top:8px;}
+  .stub{
+    background:var(--board-dark);color:#f4ede0;padding:16px 20px;text-align:center;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:140px;
+    border-left:2px dashed rgba(244,237,224,0.3);
+  }
+  @media(max-width:780px){.stub{border-left:none;border-top:2px dashed rgba(244,237,224,0.3);}}
+  .stub .score{font-family:'IBM Plex Mono',monospace;font-size:1.9rem;font-weight:600;line-height:1;}
+  .stub .tier{font-family:'Space Grotesk',sans-serif;font-size:0.85rem;font-weight:700;margin-top:4px;padding:3px 10px;border-radius:10px;}
+  .tier.Strong{background:var(--strong);}
+  .tier.Moderate{background:var(--moderate);}
+  .tier.Weak{background:var(--weak);}
+  .tier.Unlikely{background:var(--unlikely);}
+  .reasons{grid-column:1/-1;background:#f1ece0;padding:10px 18px;font-size:0.8rem;color:var(--ink-soft);border-top:1px solid var(--card-edge);}
+  .reasons ul{margin:6px 0 0;padding-left:18px;}
+  .reasons li{margin:2px 0;}
+
+  footer{margin-top:50px;color:#8fa0a6;font-size:0.78rem;text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Lost <span>&amp;</span> Found Matcher</h1>
+    <p>Report an item, and let the system surface likely matches automatically.</p>
+  </header>
+
+  <nav>
+    <button data-tab="report" class="active">Report an item</button>
+    <button data-tab="reports">All reports</button>
+    <button data-tab="matches">Matches</button>
+  </nav>
+
+  <!-- REPORT TAB -->
+  <section id="tab-report" class="active">
+    <div class="grid-2">
+      <form class="card" id="form-lost">
+        <span class="tag lost">Lost item</span>
+        <label for="lost-desc">Description</label>
+        <textarea id="lost-desc" placeholder="e.g. Black backpack containing a laptop charger."></textarea>
+        <label for="lost-loc">Where was it lost?</label>
+        <input type="text" id="lost-loc" placeholder="e.g. near the library">
+        <label for="lost-date">Date lost</label>
+        <input type="date" id="lost-date">
+        <label for="lost-contact">Contact (optional)</label>
+        <input type="text" id="lost-contact" placeholder="email or phone">
+        <button type="submit" class="btn lost-btn">Submit lost report</button>
+        <div class="msg"></div>
+      </form>
+
+      <form class="card" id="form-found">
+        <span class="tag found">Found item</span>
+        <label for="found-desc">Description</label>
+        <textarea id="found-desc" placeholder="e.g. Dark wireless earbud case found near the coffee shop."></textarea>
+        <label for="found-loc">Where was it found?</label>
+        <input type="text" id="found-loc" placeholder="e.g. coffee shop">
+        <label for="found-date">Date found</label>
+        <input type="date" id="found-date">
+        <label for="found-contact">Contact (optional)</label>
+        <input type="text" id="found-contact" placeholder="email or phone">
+        <button type="submit" class="btn found-btn">Submit found report</button>
+        <div class="msg"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- REPORTS TAB -->
+  <section id="tab-reports">
+    <h2 class="section-title">Lost reports</h2>
+    <p class="section-sub">Everything currently reported missing.</p>
+    <div class="report-list" id="lost-list"></div>
+
+    <h2 class="section-title">Found reports</h2>
+    <p class="section-sub">Everything currently reported found.</p>
+    <div class="report-list" id="found-list"></div>
+  </section>
+
+  <!-- MATCHES TAB -->
+  <section id="tab-matches">
+    <h2 class="section-title">Potential matches</h2>
+    <p class="section-sub">Ranked by confidence. Showing matches scoring at or above 0.30.</p>
+    <div class="filter-bar">
+      <select id="report-filter">
+        <option value="">All reports (system-wide)</option>
+      </select>
+      <button class="clear-filter" id="clear-filter" style="display:none;">clear filter</button>
+    </div>
+    <div id="matches-list"></div>
+  </section>
+
+  <footer>Lost &amp; Found Matcher — demo build</footer>
+</div>
+
+<script>
+const API = "";
+
+function $(sel, el=document){ return el.querySelector(sel); }
+function $all(sel, el=document){ return [...el.querySelectorAll(sel)]; }
+
+// ---------------- tabs ----------------
+$all("nav button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    $all("nav button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    $all("section").forEach(s => s.classList.remove("active"));
+    $(`#tab-${btn.dataset.tab}`).classList.add("active");
+    if (btn.dataset.tab === "reports") loadReports();
+    if (btn.dataset.tab === "matches") { loadFilterOptions(); loadMatches(); }
+  });
+});
+
+function switchTab(tab){
+  $all("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  $all("section").forEach(s => s.classList.toggle("active", s.id === `tab-${tab}`));
+}
+
+// ---------------- forms ----------------
+function wireForm(formId, type){
+  const form = $(`#${formId}`);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = $(".msg", form);
+    msg.innerHTML = "";
+    const payload = {
+      type,
+      description: $(`#${type}-desc`).value,
+      location: $(`#${type}-loc`).value,
+      date: $(`#${type}-date`).value,
+      contact: $(`#${type}-contact`).value,
+    };
+    try {
+      const res = await fetch(`${API}/api/reports`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.innerHTML = `<div class="error-box">${(data.errors || [data.error]).join("<br>")}</div>`;
+        return;
+      }
+      msg.innerHTML = `<div class="success-box">Report #${data.id} submitted. Check the "Matches" tab for candidates.</div>`;
+      form.reset();
+    } catch (err) {
+      msg.innerHTML = `<div class="error-box">Could not reach the server. Is the backend running?</div>`;
+    }
+  });
+}
+wireForm("form-lost", "lost");
+wireForm("form-found", "found");
+
+// ---------------- reports list ----------------
+async function loadReports(){
+  const [lost, found] = await Promise.all([
+    fetch(`${API}/api/reports?type=lost`).then(r => r.json()),
+    fetch(`${API}/api/reports?type=found`).then(r => r.json()),
+  ]);
+  renderReportList("lost-list", lost, "lost");
+  renderReportList("found-list", found, "found");
+}
+
+function renderReportList(containerId, reports, type){
+  const el = $(`#${containerId}`);
+  if (!reports.length){
+    el.innerHTML = `<div class="empty">No ${type} reports yet.</div>`;
+    return;
+  }
+  el.innerHTML = reports.map(r => `
+    <div class="report-card">
+      <div class="row-top">
+        <span class="tag ${type}">#${r.id} · ${type}</span>
+        <button class="find-btn" data-id="${r.id}">Find matches →</button>
+      </div>
+      <p class="desc">${escapeHtml(r.description)}</p>
+      <div class="meta">
+        <span>📍 ${escapeHtml(r.location || "—")}</span>
+        <span>📅 ${r.date || "—"}</span>
+        ${r.contact ? `<span>✉ ${escapeHtml(r.contact)}</span>` : ""}
+      </div>
+    </div>
+  `).join("");
+  $all(".find-btn", el).forEach(btn => {
+    btn.addEventListener("click", () => {
+      switchTab("matches");
+      loadFilterOptions().then(() => {
+        $("#report-filter").value = btn.dataset.id;
+        loadMatches(btn.dataset.id);
+      });
+    });
+  });
+}
+
+// ---------------- matches ----------------
+async function loadFilterOptions(){
+  const [lost, found] = await Promise.all([
+    fetch(`${API}/api/reports?type=lost`).then(r => r.json()),
+    fetch(`${API}/api/reports?type=found`).then(r => r.json()),
+  ]);
+  const select = $("#report-filter");
+  const current = select.value;
+  const opts = [`<option value="">All reports (system-wide)</option>`];
+  if (lost.length){
+    opts.push(`<optgroup label="Lost">${lost.map(r => `<option value="${r.id}">#${r.id} — ${truncate(r.description, 40)}</option>`).join("")}</optgroup>`);
+  }
+  if (found.length){
+    opts.push(`<optgroup label="Found">${found.map(r => `<option value="${r.id}">#${r.id} — ${truncate(r.description, 40)}</option>`).join("")}</optgroup>`);
+  }
+  select.innerHTML = opts.join("");
+  select.value = current;
+}
+
+$("#report-filter").addEventListener("change", (e) => loadMatches(e.target.value));
+$("#clear-filter").addEventListener("click", () => {
+  $("#report-filter").value = "";
+  loadMatches();
+});
+
+async function loadMatches(reportId){
+  const clearBtn = $("#clear-filter");
+  clearBtn.style.display = reportId ? "inline" : "none";
+
+  let results;
+  let anchor = null;
+  if (reportId){
+    anchor = await fetch(`${API}/api/reports/${reportId}`).then(r => r.json());
+    results = await fetch(`${API}/api/reports/${reportId}/matches`).then(r => r.json());
+  } else {
+    results = await fetch(`${API}/api/matches`).then(r => r.json());
+  }
+
+  const el = $("#matches-list");
+  if (!results.length){
+    el.innerHTML = `<div class="empty">No potential matches found yet. Try submitting both a lost and a found report with similar details.</div>`;
+    return;
+  }
+
+  el.innerHTML = results.map(m => {
+    const lostR = reportId ? (anchor.type === "lost" ? anchor : m.report) : m.lost_report;
+    const foundR = reportId ? (anchor.type === "found" ? anchor : m.report) : m.found_report;
+    return `
+      <div class="card ticket" style="padding:0;">
+        <div class="half lost-half">
+          <h4>Lost #${lostR.id}</h4>
+          <p>${escapeHtml(lostR.description)}</p>
+          <div class="meta">📍 ${escapeHtml(lostR.location || "—")} · 📅 ${lostR.date || "—"}</div>
+        </div>
+        <div class="half found-half">
+          <h4>Found #${foundR.id}</h4>
+          <p>${escapeHtml(foundR.description)}</p>
+          <div class="meta">📍 ${escapeHtml(foundR.location || "—")} · 📅 ${foundR.date || "—"}</div>
+        </div>
+        <div class="stub">
+          <div class="score">${Math.round(m.score * 100)}%</div>
+          <div class="tier ${m.tier}">${m.tier}</div>
+        </div>
+        <div class="reasons">
+          <strong>Why:</strong>
+          <ul>${m.reasons.map(r => `<li>${escapeHtml(r)}</li>`).join("")}</ul>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+// ---------------- utils ----------------
+function escapeHtml(str){
+  const d = document.createElement("div");
+  d.innerText = str || "";
+  return d.innerHTML;
+}
+function truncate(str, n){
+  return str.length > n ? str.slice(0, n) + "…" : str;
+}
+
+// initial load
+loadReports();
+</script>
+</body>
+</html>

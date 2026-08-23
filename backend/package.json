@@ -1,0 +1,14 @@
+{
+  "name": "lost-found-matcher-backend",
+  "version": "1.0.0",
+  "description": "Express backend for the Lost & Found Matcher demo",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}
